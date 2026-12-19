@@ -8,6 +8,10 @@ from typing import Any
 from .behaviour import get_expected_activity
 
 
+def _event_type_for_level(activity_level: float) -> str:
+    return "movement" if activity_level >= 20 else "idle"
+
+
 class ActivitySimulator:
     def __init__(
         self,
@@ -72,6 +76,31 @@ class ActivitySimulator:
             events = list(self._events)
         return events if limit is None else events[-limit:]
 
+    def add_activity_event(self, event: dict[str, Any]) -> dict[str, Any]:
+        """Add an ingested sensor event to the window used for anomaly detection.
+
+        The timestamp must be a timezone-aware datetime.
+        """
+        activity_type = event["activity_type"]
+        if activity_type == "routine_event":
+            event_type = "routine_event"
+        else:
+            event_type = _event_type_for_level(event["activity_level"])
+
+        stored = {
+            "user_id": event["resident_id"],
+            "timestamp": event["timestamp"].astimezone(timezone.utc).isoformat(),
+            "activity_level": event["activity_level"],
+            "event_type": event_type,
+            "activity_type": activity_type,
+            "location": event["location"],
+        }
+        with self._lock:
+            self._events.append(stored)
+            self._event_count += 1
+            self._last_event_at = stored["timestamp"]
+        return stored
+
     async def _run(self) -> None:
         try:
             while self._running:
@@ -109,7 +138,7 @@ class ActivitySimulator:
                 self._last_routine_event_at = event_time
             else:
                 activity_level = self._bounded_int(band_low, band_high)
-                event_type = "movement" if activity_level >= 20 else "idle"
+                event_type = _event_type_for_level(activity_level)
         elif scenario == "inactivity":
             activity_level = self._bounded_int(0, 8)
             event_type = "idle"

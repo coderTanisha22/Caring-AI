@@ -223,6 +223,7 @@ GEMINI_ENABLED=false
 GEMINI_MODEL=gemini-2.0-flash
 GEMINI_API_KEY=your_key_here
 FRONTEND_URL=http://localhost:5173
+AUTH_SECRET_KEY=long_random_value  # signs login tokens; set this when deploying
 ```
 
 ---
@@ -291,22 +292,23 @@ python backend/main.py
 # Health check
 curl http://localhost:8000/health
 
+# Log in and keep the token (every activity, alert and simulator route needs it)
+TOKEN=$(curl -s -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"sarah@example.com","password":"password123"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+
 # Get activity
-curl http://localhost:8000/activity?role=caregiver
+curl http://localhost:8000/activity -H "Authorization: Bearer $TOKEN"
 
 # Get alerts
-curl http://localhost:8000/alerts?role=caregiver
-
-# Login
-curl -X POST http://localhost:8000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"sarah@example.com","password":"password123"}'
+curl http://localhost:8000/alerts -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Local Docker Testing
 ```bash
 docker compose -f docker/docker-compose.yml up
-curl http://localhost:8001/activity?role=caregiver
+curl http://localhost:8001/health
 ```
 
 ---

@@ -5,7 +5,7 @@
     "email": "sarah@example.com",
     "role": "caregiver",
     "resident_id": "resident_001",
-    "password": "password123"
+    "password_hash": "scrypt$16384$8$1$0fd55a55a34cb6231830ed709f0df71b$4658f5e005ceed7d19bdb85fbbbd1cae890bc3691212b24776384010ecf41becff1ccad41f9b5e23eb15b16b4b9c1f89c894b1107a6cb4dc9143ca02aac140e7"
   },
   {
     "id": "user_supervisor_001",
@@ -13,7 +13,7 @@
     "email": "michael@example.com",
     "role": "supervisor",
     "resident_id": "resident_001",
-    "password": "password123"
+    "password_hash": "scrypt$16384$8$1$183904733c77c4fe7d0fccebac19f9ff$a40ed8bd525141c5f9bcf477101e670886604f200d98230556dfc1a586552f13a008644cd27470bb15a70b5343a4408c372ac54ddfc10e6884ebd1b36dc1c6c0"
   },
   {
     "id": "user_family_001",
@@ -21,6 +21,6 @@
     "email": "emily@example.com",
     "role": "family",
     "resident_id": "resident_001",
-    "password": "password123"
+    "password_hash": "scrypt$16384$8$1$9084bc45d688d5b3665d8d2d6e3b9206$b9a3585ef2bc50c44082ca8a067389a9f2b4f66d178dd454c232de46e1e3a5422a9275157120e22f282965fef4f9b76c47b0d730546347aa1b71ff3a9e05f425"
   }
 ]
