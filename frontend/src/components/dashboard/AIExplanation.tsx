@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Brain, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
 
 interface Insight {
   summary: string;
@@ -16,7 +17,7 @@ export function AIExplanation() {
 
     const loadInsight = async () => {
       try {
-        const response = await fetch("/insight");
+        const response = await apiFetch("/insight");
         const result: Insight = await response.json();
 
         if (isMounted) {

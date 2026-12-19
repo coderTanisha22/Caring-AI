@@ -1,22 +1,19 @@
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { Navbar } from "./Navbar";
-import { RoleProvider } from "@/contexts/RoleContext";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RoleProvider>
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full">
-          <AppSidebar />
-          <div className="flex-1 flex flex-col min-w-0">
-            <Navbar />
-            <main className="flex-1 p-4 md:p-6 overflow-auto">
-              {children}
-            </main>
-          </div>
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full">
+        <AppSidebar />
+        <div className="flex-1 flex flex-col min-w-0">
+          <Navbar />
+          <main className="flex-1 p-4 md:p-6 overflow-auto">
+            {children}
+          </main>
         </div>
-      </SidebarProvider>
-    </RoleProvider>
+      </div>
+    </SidebarProvider>
   );
 }

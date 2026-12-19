@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useRole } from '@/contexts/RoleContext';
+import { apiFetch } from '@/lib/api';
 import { AlertCircle, CheckCircle2, XCircle, Clock } from 'lucide-react';
 
 interface Alert {
@@ -31,7 +32,7 @@ export default function AlertsPage() {
 
   const fetchAlerts = async () => {
     try {
-      const response = await fetch(`/alerts?role=${role}`);
+      const response = await apiFetch('/alerts');
       const data = await response.json();
       setAlerts(data);
     } catch (error) {
@@ -43,7 +44,7 @@ export default function AlertsPage() {
 
   const handleAction = async (alertId: string, action: 'approve' | 'reject') => {
     try {
-      await fetch('/alerts/action', {
+      await apiFetch('/alerts/action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ alert_id: alertId, action }),
