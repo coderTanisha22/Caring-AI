@@ -286,15 +286,14 @@ def _run_with_timeout(fn):
 
 
 def get_gemini_runtime_status() -> dict:
+    """Public status, served without login: never add secrets or server paths"""
     api_key = os.getenv("GEMINI_API_KEY", "")
     return {
         "enabled": GEMINI_ENABLED,
         "api_key_present": bool(api_key),
-        "api_key_preview": _mask_secret(api_key),
         "sdk_mode": _SDK_MODE,
         "model": DEFAULT_MODEL,
         "timeout_seconds": REQUEST_TIMEOUT_SECONDS,
-        "dotenv_path": str(ROOT_DIR / ".env"),
     }
 
 
@@ -306,22 +305,12 @@ def log_gemini_startup_status() -> None:
         status["api_key_present"],
         status["sdk_mode"],
         status["model"],
-        status["dotenv_path"],
+        ROOT_DIR / ".env",
     )
-    if status["api_key_present"]:
-        logger.info("Gemini API key detected: %s", status["api_key_preview"])
     if status["enabled"] and not status["api_key_present"]:
         logger.warning("Gemini is enabled but GEMINI_API_KEY is missing")
     if status["enabled"] and status["sdk_mode"] == "unavailable":
         logger.warning("Gemini is enabled but no supported Gemini SDK is installed")
-
-
-def _mask_secret(secret: str) -> str:
-    if not secret:
-        return ""
-    if len(secret) <= 8:
-        return "*" * len(secret)
-    return f"{secret[:4]}...{secret[-4:]}"
 
 
 def _humanize_observed_behavior(anomaly_data: dict) -> str:

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRole } from '@/contexts/RoleContext';
+import { apiFetch } from '@/lib/api';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { BarChart, Bar } from 'recharts';
 
@@ -33,7 +34,7 @@ export default function ActivityPage() {
 
   const fetchActivityData = async () => {
     try {
-      const response = await fetch(`/activity?role=${role}`);
+      const response = await apiFetch('/activity');
       const data = await response.json();
 
       // Process timeline into stats

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { apiFetch } from "@/lib/api";
 
 interface ActivityResponse {
   timeline: number[];
@@ -17,7 +18,7 @@ export function ActivityChart() {
 
     const loadActivity = async () => {
       try {
-        const response = await fetch("/activity");
+        const response = await apiFetch("/activity");
         const result: ActivityResponse = await response.json();
 
         if (!isMounted) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRole } from "@/contexts/RoleContext";
+import { apiFetch } from "@/lib/api";
 import { AlertTriangle, Clock, ChevronRight, Check, X } from "lucide-react";
 
 interface Alert {
@@ -25,7 +26,7 @@ export function AlertsPanel() {
 
   const loadAlerts = useCallback(async (isMounted = true) => {
     try {
-      const response = await fetch(`/alerts?role=${role}`);
+      const response = await apiFetch("/alerts");
       const result: Alert[] = await response.json();
 
       if (isMounted) {
@@ -52,7 +53,7 @@ export function AlertsPanel() {
 
   const handleAction = async (id: number, action: "approve" | "reject") => {
     try {
-      await fetch("/alerts/action", {
+      await apiFetch("/alerts/action", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -69,7 +70,7 @@ export function AlertsPanel() {
   const handleSeedDemoAlert = async () => {
     try {
       setSeedingDemo(true);
-      await fetch(`/alerts/demo/seed?role=${role}`, {
+      await apiFetch("/alerts/demo/seed", {
         method: "POST",
       });
       await loadAlerts(true);

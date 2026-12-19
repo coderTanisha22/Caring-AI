@@ -7,6 +7,7 @@ import { AIExplanation } from "@/components/dashboard/AIExplanation";
 import { StatusSummary } from "@/components/dashboard/StatusSummary";
 import { FamilyView } from "@/components/dashboard/FamilyView";
 import { useRole } from "@/contexts/RoleContext";
+import { apiFetch } from "@/lib/api";
 
 interface ActivityResponse {
   status: "normal" | "alert";
@@ -21,7 +22,7 @@ function DashboardContent() {
 
     const loadStatus = async () => {
       try {
-        const response = await fetch(`/activity?role=${role}`);
+        const response = await apiFetch("/activity");
         const result: ActivityResponse = await response.json();
 
         if (isMounted) {

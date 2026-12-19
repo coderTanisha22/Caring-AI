@@ -9,7 +9,7 @@
 An **AI-powered elderly care monitoring system** that detects behavioral anomalies in real-time and explains them intelligently to caregivers, supervisors, and family members.
 
 🌐 **Live Demo:** https://ai-fellows-project.onrender.com  
-📦 **GitHub:** https://github.com/coderTanisha22/AI-Fellows-Project  
+📦 **GitHub:** https://github.com/coderTanisha22/Caring-AI  
 ⚡ **Tech Stack:** FastAPI • React • SQLite • Gemini AI • Docker
 
 ### Quick Open
@@ -75,8 +75,8 @@ An **AI-powered elderly care monitoring system** that detects behavioral anomali
 
 ```bash
 # Clone and setup
-git clone https://github.com/coderTanisha22/AI-Fellows-Project.git
-cd AI-Fellows-Project
+git clone https://github.com/coderTanisha22/Caring-AI.git
+cd Caring-AI
 
 # Backend
 python3 -m venv venv
@@ -223,6 +223,7 @@ GEMINI_ENABLED=false
 GEMINI_MODEL=gemini-2.0-flash
 GEMINI_API_KEY=your_key_here
 FRONTEND_URL=http://localhost:5173
+AUTH_SECRET_KEY=long_random_value  # signs login tokens; set this when deploying
 ```
 
 ---
@@ -265,8 +266,8 @@ docker run -p 8000:8000 caring-ai
 **Option 3: Traditional Server**
 ```bash
 # Pull code
-git clone https://github.com/coderTanisha22/AI-Fellows-Project.git
-cd AI-Fellows-Project
+git clone https://github.com/coderTanisha22/Caring-AI.git
+cd Caring-AI
 
 # Setup Python
 python3 -m venv venv
@@ -291,22 +292,23 @@ python backend/main.py
 # Health check
 curl http://localhost:8000/health
 
+# Log in and keep the token (every activity, alert and simulator route needs it)
+TOKEN=$(curl -s -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"sarah@example.com","password":"password123"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+
 # Get activity
-curl http://localhost:8000/activity?role=caregiver
+curl http://localhost:8000/activity -H "Authorization: Bearer $TOKEN"
 
 # Get alerts
-curl http://localhost:8000/alerts?role=caregiver
-
-# Login
-curl -X POST http://localhost:8000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"sarah@example.com","password":"password123"}'
+curl http://localhost:8000/alerts -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Local Docker Testing
 ```bash
 docker compose -f docker/docker-compose.yml up
-curl http://localhost:8001/activity?role=caregiver
+curl http://localhost:8001/health
 ```
 
 ---
@@ -382,7 +384,7 @@ Add new pages in `frontend/src/pages/` and route in `frontend/src/App.tsx`
 
 ## 🤝 Support
 
-- 📧 Issues: [GitHub Issues](https://github.com/coderTanisha22/AI-Fellows-Project/issues)
+- 📧 Issues: [GitHub Issues](https://github.com/coderTanisha22/Caring-AI/issues)
 - 💬 Questions: Open a discussion or issue
 
 ---

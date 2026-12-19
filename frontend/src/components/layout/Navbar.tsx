@@ -12,7 +12,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { toast } from "sonner";
 
 export function Navbar() {
-  const { role, setRole, userName } = useRole();
+  const { role, setRole, userName, logout } = useRole();
 
   const handleNotification = () => {
     toast("Unusual inactivity detected. Review recommended.", {
@@ -55,7 +55,7 @@ export function Navbar() {
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-calm-alert rounded-full" />
         </Button>
 
-        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="icon" onClick={logout} aria-label="Log out" className="text-muted-foreground hover:text-foreground">
           <LogOut className="w-5 h-5" />
         </Button>
       </div>
