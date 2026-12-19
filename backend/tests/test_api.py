@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.api import router as router_module
+from app.services.gemini_client import log_gemini_startup_status
 from app.services.simulator import simulator
 
 ROLE_ROUTES = [
@@ -99,3 +100,19 @@ def test_ingest_rejects_bad_input(client, auth):
 
 def test_health_is_public(client):
     assert client.get("/health").json()["status"] == "healthy"
+
+
+def test_gemini_status_exposes_no_key_or_path(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "abcd-fake-key-wxyz")
+    response = client.get("/gemini/status")
+    assert response.json()["api_key_present"] is True
+    for leak in ("abcd", "wxyz", ".env"):
+        assert leak not in response.text
+
+
+def test_startup_log_exposes_no_key(monkeypatch, caplog):
+    monkeypatch.setenv("GEMINI_API_KEY", "abcd-fake-key-wxyz")
+    with caplog.at_level("INFO"):
+        log_gemini_startup_status()
+    assert "Gemini startup status" in caplog.text
+    assert "abcd" not in caplog.text and "wxyz" not in caplog.text
