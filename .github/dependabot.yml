@@ -1,5 +1,7 @@
 # Regular version bumps are grouped weekly, so there is one pull request to
-# review per ecosystem. Major versions come separately, as they can break things.
+# review per ecosystem. Major Python and npm versions are skipped, because they
+# usually need code changes; upgrade those in a planned pull request instead.
+# Security updates are still raised for every version.
 version: 2
 updates:
   - package-ecosystem: "pip"
@@ -11,6 +13,9 @@ updates:
     groups:
       python-minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/frontend"
@@ -21,6 +26,9 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
