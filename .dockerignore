@@ -1,0 +1,10 @@
+# Keeps local builds, secrets and packages for another OS out of the image
+.git
+.env
+.env.*
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+**/venv
+*.db

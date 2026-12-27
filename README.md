@@ -1,16 +1,21 @@
 # Caring-AI: Intelligent Care Monitoring System
 
-[![Status](https://img.shields.io/badge/status-production%20ready-brightgreen)](https://ai-fellows-project.onrender.com)
+[![Tests](https://github.com/coderTanisha22/Caring-AI/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/coderTanisha22/Caring-AI/actions/workflows/tests.yml)
+[![CodeQL](https://github.com/coderTanisha22/Caring-AI/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/coderTanisha22/Caring-AI/actions/workflows/codeql.yml)
+[![Status](https://img.shields.io/badge/status-working%20prototype-yellow)](#-project-status)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.11+-blue)](https://www.python.org/)
-[![React](https://img.shields.io/badge/react-18+-blue)](https://react.dev/)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![React](https://img.shields.io/badge/react-18-blue)](https://react.dev/)
 [![Docker](https://img.shields.io/badge/docker-ready-blue)](docker/Dockerfile)
 
-An **AI-powered elderly care monitoring system** that detects behavioral anomalies in real-time and explains them intelligently to caregivers, supervisors, and family members.
+An **AI-powered elderly care monitoring system** prototype that detects behavioral anomalies in simulated activity data and explains them intelligently to caregivers, supervisors, and family members.
 
 🌐 **Live Demo:** https://ai-fellows-project.onrender.com  
 📦 **GitHub:** https://github.com/coderTanisha22/Caring-AI  
 ⚡ **Tech Stack:** FastAPI • React • SQLite • Gemini AI • Docker
+
+> ⚠️ **This is a prototype, not a medical device.** It uses simulated data. Do not use it
+> to monitor a real person, and do not enter real personal or health data.
 
 ### Quick Open
 
@@ -22,11 +27,14 @@ An **AI-powered elderly care monitoring system** that detects behavioral anomali
 
 **Challenge:** How do caregivers detect early warning signs when they can't be present 24/7?
 
-**Solution:** Caring-AI monitors activity patterns and explains anomalies differently for each role:
+**Solution:** Caring-AI monitors activity patterns and explains anomalies differently for each role. For example, when movement drops:
 
-- **Caregiver:** "Activity dropped 55%. Recommend check-in within 15 minutes."
-- **Supervisor:** "Anomaly: Inactivity Pattern | Confidence: 92% | Requires Review"
-- **Family:** "Everything normal. Monitoring system continues."
+- **Caregiver:** "The system has noticed a change in recent activity: movement has dropped below the recent usual level. This differs from the usual pattern of…"
+- **Supervisor:** "Recent activity suggests a behavioral deviation: movement has dropped below the recent usual level. This is outside the expected pattern of…"
+- **Family:** "The system noticed a change in recent activity compared with the usual routine. It may be worth taking a quick look."
+
+These are the built-in explanations. With Gemini enabled, the wording is generated.
+The family dashboard does not show alerts yet (see [Known Limitations](#-known-limitations)).
 
 **Same data. Different explanation. Maximum impact.**
 
@@ -34,32 +42,35 @@ An **AI-powered elderly care monitoring system** that detects behavioral anomali
 
 ## ✨ What You Get
 
-### ✅ Fully Implemented Features
-- **Real-time Activity Monitoring** - Simulated or real IoT sensors
+### ✅ Implemented Features
+- **Activity Monitoring** - Built-in simulator, plus an API for sending your own events
 - **4-Type Anomaly Detection**
-  - Prolonged inactivity (no movement)
+  - Prolonged inactivity (very little movement, outside the night)
   - Pattern changes (sudden drops/spikes)
-  - Erratic behavior (random fluctuations)
-  - Missing routines (off-schedule activities)
+  - Erratic behavior (quick swings between low and high)
+  - Missing routines (no expected morning or evening activity)
 - **AI-Powered Explanations** - Gemini API with intelligent fallback
 - **Role-Based Dashboard** - Different UI for caregiver/supervisor/family
-- **Alert Management** - Approve/reject/resolve alerts
+- **Alert Management** - Approve or reject alerts
 - **User Authentication** - Login system with demo accounts
-- **Data Persistence** - SQLite database (upgradable to PostgreSQL)
 - **4 Dashboard Pages**
   - Dashboard (main view)
-  - Alerts (detailed alert management)
-  - Activity (analytics & charts)
-  - Settings (user configuration)
-- **Docker Ready** - Production container setup
+  - Alerts (alert list)
+  - Activity (charts)
+  - Settings (layout only, changes are not saved)
+- **Docker** - One image with the backend and the built frontend
 
 ### 🔐 Security & Quality
-- Role-based access control
-- Input validation on all endpoints
-- Secure CORS configuration
-- Proper error handling
-- Health check endpoints
-- Database migrations ready
+- Login required for all activity, alert, ingest and simulator routes
+- The role comes from the logged-in user. Family members cannot act on alerts, and only supervisors can create demo alerts
+- Signed login tokens that expire after 24 hours, and hashed passwords
+- Input validation and a restricted CORS list
+- Health check endpoint
+- Automated tests, CodeQL and Dependabot
+
+### 🚧 Not Connected Yet
+- **Saved data** - The database tables are created, but activity and alerts are kept in memory and lost on restart
+- **Database migrations** - None yet; tables are created when the app starts
 
 ---
 
@@ -67,7 +78,7 @@ An **AI-powered elderly care monitoring system** that detects behavioral anomali
 
 ### Prerequisites
 - Python 3.11+
-- Node.js 18+
+- Node.js 18+ (22 recommended)
 - Docker (optional)
 - Git
 
@@ -90,18 +101,18 @@ cd ..
 
 # Start backend
 python backend/main.py
-# Browser: http://localhost:8000
+# API docs: http://localhost:8000/docs
 
 # Start frontend (new terminal)
 cd frontend
 npm run dev
-# Browser: http://localhost:5173
+# Browser: http://localhost:8080
 ```
 
 ### Option 2: Docker (3 min)
 
 ```bash
-docker compose -f docker/docker-compose.yml up
+docker compose -f docker/docker-compose.yml up --build
 # Browser: http://localhost:8001
 ```
 
@@ -121,6 +132,9 @@ docker compose -f docker/docker-compose.yml up
 
 ## 📚 API Endpoints
 
+Every route needs a login token, except login, logout, health and Gemini status. The role
+comes from the token. Interactive docs are at `/docs` on a running backend.
+
 ### Authentication
 ```
 POST   /auth/login              Login with email/password
@@ -130,12 +144,14 @@ POST   /auth/logout             Logout current user
 
 ### Activity & Monitoring
 ```
-GET    /activity?role=caregiver          Get activity timeline
-GET    /alerts?role=caregiver            Get alerts
-GET    /insight?role=caregiver           Get AI insight
-GET    /dashboard?role=caregiver         Get full dashboard
-POST   /ingest/activity                  Ingest real IoT data
-GET    /ingest/batch                     Batch ingestion template
+GET    /activity                         Get activity timeline
+GET    /alerts                           Get alerts
+GET    /insight                          Get AI insight
+GET    /dashboard                        Get full dashboard
+POST   /alerts/action                    Approve, reject or snooze an alert
+POST   /alerts/demo/seed                 Create a demo alert (supervisor)
+POST   /ingest/activity                  Send an activity event
+GET    /ingest/batch                     Example batch format (sending a batch is not supported yet)
 ```
 
 ### Simulator Control
@@ -161,17 +177,17 @@ backend/
 ├── main.py                         # Entry point
 └── app/
     ├── main.py                     # FastAPI setup + CORS
-    ├── api/router.py               # 12+ API endpoints
+    ├── api/router.py               # 16 API endpoints
     ├── services/
     │   ├── simulator.py            # IoT event simulation
     │   ├── anamoly.py              # 4-type anomaly detection
-    │   ├── alert_service.py        # Alert lifecycle
+    │   ├── alert_service.py        # Alerts and actions
     │   ├── gemini_client.py        # AI explanations
     │   ├── auth_service.py         # User authentication
-    │   ├── persistence.py          # Database operations
+    │   ├── persistence.py          # Database helpers (not used yet)
     │   └── behaviour.py            # Activity profiles
     └── db/
-        └── database.py             # SQLAlchemy models (8 tables)
+        └── database.py             # SQLAlchemy models (6 tables)
 ```
 
 ### Frontend Structure
@@ -181,6 +197,7 @@ frontend/src/
 │   ├── Index.tsx                   # Dashboard
 │   ├── Alerts.tsx                  # Alerts management
 │   ├── Activity.tsx                # Activity analytics
+│   ├── Login.tsx                   # Login and demo accounts
 │   └── Settings.tsx                # Configuration
 ├── components/
 │   ├── dashboard/                  # Dashboard widgets
@@ -200,7 +217,7 @@ Frontend Display
 
 ## 🗄️ Database Schema
 
-8 SQLAlchemy models with proper relationships:
+6 SQLAlchemy models. They are linked by ID only, without foreign keys:
 - `User` - Multi-role user management
 - `Resident` - Person being monitored
 - `Activity` - Raw activity events
@@ -208,23 +225,31 @@ Frontend Display
 - `Alert` - Generated alerts
 - `AlertAction` - User actions on alerts
 
-**Note:** Using SQLite for demo. Upgrade to PostgreSQL for production.
+**Note:** The tables are created in SQLite when the app starts, but nothing is saved to them yet.
+Demo users come from `backend/users.json`.
 
 ---
 
 ## 🔧 Configuration
 
-Create `.env` file:
+Every setting is optional. To change one, copy the example file and edit it:
 
 ```bash
-PORT=8000
-DATABASE_URL=sqlite:///./caring_ai.db
-GEMINI_ENABLED=false
-GEMINI_MODEL=gemini-2.0-flash
-GEMINI_API_KEY=your_key_here
-FRONTEND_URL=http://localhost:5173
-AUTH_SECRET_KEY=long_random_value  # signs login tokens; set this when deploying
+cp .env.example .env
 ```
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `PORT` | `8000` | Backend port |
+| `AUTH_SECRET_KEY` | temporary key | Signs login tokens. Set a long random value when deploying |
+| `FRONTEND_URL` | empty | Extra website allowed to call the API |
+| `DATABASE_URL` | `sqlite:///./caring_ai.db` | Database location |
+| `GEMINI_ENABLED` | `false` | Use Gemini for explanations |
+| `GEMINI_API_KEY` | empty | Your Gemini key |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model |
+| `GEMINI_TIMEOUT_SECONDS` | `6` | How long to wait for Gemini |
+
+With Gemini enabled, activity levels and a description of the anomaly are sent to Google.
 
 ---
 
@@ -232,16 +257,16 @@ AUTH_SECRET_KEY=long_random_value  # signs login tokens; set this when deploying
 
 | Component | Status | Implementation |
 |-----------|--------|-----------------|
-| Backend API | ✅ Complete | 12+ endpoints, validation, error handling |
-| Frontend UI | ✅ Complete | 4 pages, role-based views, charts |
-| Database | ✅ Complete | SQLite, 8 models, migrations ready |
-| Auth System | ✅ Complete | Login, session tokens, demo accounts |
-| Anomaly Detection | ✅ Complete | 4 detection algorithms |
-| AI Explanations | ✅ Complete | Gemini + fallback |
-| Docker | ✅ Complete | Production Dockerfile + Compose |
+| Backend API | ✅ Working | 16 endpoints, validation, error handling |
+| Frontend UI | 🟡 Partly | Dashboard works; some Alerts, Activity and Settings content is placeholder |
+| Database | 🟡 Partly | SQLite with 6 models; not used for activity or alerts yet |
+| Auth System | ✅ Working | Login, signed tokens, demo accounts |
+| Anomaly Detection | ✅ Working | 4 rule-based checks |
+| AI Explanations | ✅ Working | Gemini + built-in fallback |
+| Docker | ✅ Working | Dockerfile + Compose |
 | Deployment | ✅ Live | https://ai-fellows-project.onrender.com |
 
-**Overall Completeness: 100%** ✨
+**Overall: working prototype**
 
 ---
 
@@ -254,7 +279,7 @@ AUTH_SECRET_KEY=long_random_value  # signs login tokens; set this when deploying
 
 **Option 1: Render (Recommended)**
 1. Connect GitHub repo
-2. Set env vars in Render dashboard
+2. Set env vars in the Render dashboard, including `AUTH_SECRET_KEY`
 3. Deploy (auto on push)
 
 **Option 2: Docker Locally**
@@ -287,6 +312,18 @@ python backend/main.py
 
 ## 🧪 Testing
 
+### Automated Tests
+```bash
+pip install -r requirements-dev.txt
+pytest
+
+cd frontend
+npm run lint
+npm test
+```
+
+No API key or network access is needed.
+
 ### Manual API Tests
 ```bash
 # Health check
@@ -317,11 +354,12 @@ curl http://localhost:8001/health
 
 ### Add New Anomaly Type
 1. Edit `backend/app/services/anamoly.py`
-2. Update `AnomalyType` enum in `backend/app/db/database.py`
-3. Add detection logic
+2. Add its ID and title in `backend/app/services/alert_service.py`
+3. Add its summary in `backend/app/services/gemini_client.py`
+4. Add tests in `backend/tests/test_anomaly.py`
 
 ### Customize Alert Rules
-Edit `backend/app/services/alert_service.py` for role-specific filtering
+Edit `backend/app/services/alert_service.py`. Every role currently gets the same alerts, with different explanations
 
 ### Extend Frontend
 Add new pages in `frontend/src/pages/` and route in `frontend/src/App.tsx`
@@ -330,23 +368,31 @@ Add new pages in `frontend/src/pages/` and route in `frontend/src/App.tsx`
 
 ## 📈 Performance
 
-- API Response Time: ~50ms average
-- Simulator: 1-2 events/second
-- Database: 10K+ activities without degradation
-- Frontend: Auto-refresh every 10 seconds
+Not measured yet. By design:
+
+- Simulator: one event every 1–2 seconds
+- Backend: keeps the latest 180 events in memory
+- Frontend: dashboard status and the Alerts page refresh every 10 seconds
 
 ---
 
 ## 🐛 Known Limitations
 
-1. **Simulator Only** - Synthetic data (real sensors can be integrated)
-2. **Single Resident** - Current deployment (multi-resident coming)
-3. **SQLite DB** - Good for demo (PostgreSQL for production)
-4. **No SMS/Email** - Notifications coming soon
+1. **Simulated Data** - No real sensors are connected
+2. **Nothing Is Saved** - Activity and handled alerts are lost on restart
+3. **Single Resident** - All events share one activity window
+4. **Family Page** - Always says everything looks normal, even during an alert
+5. **Placeholder Content** - The activity timeline, location visits, activity breakdown and Settings page are not real data
+6. **Alerts Page** - Its default filter hides current alerts; the dashboard shows them
+7. **Page Refresh** - Refreshing `/alerts` or `/activity` shows JSON, because the API uses the same paths
+8. **UTC Only** - The expected routine follows UTC, not local time
+9. **No SMS/Email** - Alerts only appear in the app
 
 ---
 
 ## 🚀 Future Roadmap
+
+Details are in the [roadmap](docs/ROADMAP.md).
 
 - [ ] Multi-resident support
 - [ ] Real-time SMS/email alerts
@@ -362,9 +408,9 @@ Add new pages in `frontend/src/pages/` and route in `frontend/src/App.tsx`
 ## 📄 Tech Stack
 
 **Backend**
-- FastAPI 0.104.1
-- SQLAlchemy 2.0.23
-- Python 3.11
+- FastAPI
+- SQLAlchemy 2
+- Python 3.11+
 - Google Gemini API (optional)
 
 **Frontend**
@@ -381,11 +427,25 @@ Add new pages in `frontend/src/pages/` and route in `frontend/src/App.tsx`
 
 ---
 
+## 🧑‍💻 Contributing
+
+Contributions are welcome, including through Social Winter of Code (SWoC). You don't need an
+API key to get started.
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+2. Pick an issue, such as a [`good first issue`](https://github.com/coderTanisha22/Caring-AI/labels/good%20first%20issue)
+3. Comment with a short plan and wait to be assigned
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems
+[privately](SECURITY.md).
+
+---
 
 ## 🤝 Support
 
 - 📧 Issues: [GitHub Issues](https://github.com/coderTanisha22/Caring-AI/issues)
-- 💬 Questions: Open a discussion or issue
+- 💬 Questions: [GitHub Discussions](https://github.com/coderTanisha22/Caring-AI/discussions)
+- 📖 More: [SUPPORT.md](SUPPORT.md)
 
 ---
 
@@ -395,36 +455,35 @@ Add new pages in `frontend/src/pages/` and route in `frontend/src/App.tsx`
 **Purpose:** Demonstrate intelligent elder care through pattern recognition + role-aware AI explanations  
 **Key Innovation:** Same anomaly data, different explanations per stakeholder role
 
-**Status:** Production-ready prototype. Ready for real-world testing and deployment.
+**Status:** Working prototype using simulated data. Not a medical device.
+
+**License:** [MIT](LICENSE)
 
 ---
 
 ## 📊 What's Implemented
 
 ✅ **Backend:**
-- FastAPI with 12+ endpoints
-- SQLAlchemy ORM (8 models)
-- Real-time IoT event simulation
+- FastAPI with 16 endpoints
+- Activity simulation and event ingestion
 - 4-type anomaly detection
-- Role-based alert filtering
-- User authentication & session management
-- Data persistence (SQLite)
+- Role-based explanations and permissions
+- Login with signed, expiring tokens
 - Gemini AI integration with fallback
-- CORS security
+- SQLAlchemy models (6), not connected yet
 
 ✅ **Frontend:**
 - 4 pages (Dashboard, Alerts, Activity, Settings)
 - Role-aware UI rendering
-- Real-time data polling (10s)
+- Data polling (10s)
 - Charts and analytics (Recharts)
 - User authentication flow
-- Dynamic context API integration
 
 ✅ **DevOps:**
-- Multi-stage Docker Dockerfile
-- Docker Compose orchestration
-- Production deployment (Render)
-- GitHub auto-deploy integration
+- Multi-stage Dockerfile
+- Docker Compose
+- Deployment on Render, updated from GitHub
+- GitHub Actions tests and CodeQL
 - Health checks
 
 ---

@@ -9,12 +9,13 @@ services:
       - "8001:8000"
     environment:
       - PORT=8000
-      - DATABASE_URL=sqlite:///./caring_ai.db
+      - DATABASE_URL=sqlite:////data/caring_ai.db
       - GEMINI_ENABLED=false
       - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
     volumes:
       - ../backend:/app/backend
-      - ../caring_ai.db:/app/caring_ai.db
+      - caring_ai_db:/data
     command: python backend/main.py
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
