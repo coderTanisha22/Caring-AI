@@ -15,6 +15,7 @@ PROTECTED = [
     ("POST", "/alerts/action"),
     ("POST", "/alerts/demo/seed"),
     ("POST", "/ingest/activity"),
+    ("POST", "/ingest/batch"),
     ("GET", "/ingest/batch"),
     ("POST", "/simulate/start"),
     ("POST", "/simulate/stop"),

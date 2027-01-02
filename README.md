@@ -151,8 +151,14 @@ GET    /dashboard                        Get full dashboard
 POST   /alerts/action                    Approve, reject or snooze an alert
 POST   /alerts/demo/seed                 Create a demo alert (supervisor)
 POST   /ingest/activity                  Send an activity event
-GET    /ingest/batch                     Example batch format (sending a batch is not supported yet)
+GET    /ingest/batch                     Example batch format and size limit
+POST   /ingest/batch                     Send a batch of activity events
 ```
+
+`POST /ingest/batch` uses a single `resident_id` and an `activities` array of 1 to 100 events.
+Each event uses the same fields and limits as a single event, with `resident_id` supplied once for
+the batch. The response gives an `accepted` count and a `rejected` list with each rejected event's
+zero-based `index` and `reason`. Valid events are accepted even when another event is rejected.
 
 ### Simulator Control
 ```

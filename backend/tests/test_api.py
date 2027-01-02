@@ -98,6 +98,48 @@ def test_ingest_rejects_bad_input(client, auth):
     assert ingest(client, auth, activity_level=101).status_code == 422
 
 
+def batch_ingest(client, auth, activities):
+    return client.post(
+        "/ingest/batch",
+        json={"resident_id": "resident_001", "activities": activities},
+        headers=auth("caregiver"),
+    )
+
+
+def test_batch_ingest_accepts_events(client, auth):
+    response = batch_ingest(client, auth, [{"activity_level": 50}, {"activity_level": 5}])
+    assert response.status_code == 200
+    assert response.json() == {"accepted": 2, "rejected": []}
+
+
+def test_batch_ingest_rejects_an_oversized_batch_before_recording(client, auth, monkeypatch):
+    recorded = []
+    monkeypatch.setattr(simulator, "add_activity_event", recorded.append)
+    response = batch_ingest(client, auth, [{"activity_level": 50}] * 101)
+    assert response.status_code == 422
+    assert recorded == []
+
+
+def test_batch_ingest_records_only_valid_items(client, auth, monkeypatch):
+    recorded = []
+    monkeypatch.setattr(simulator, "add_activity_event", recorded.append)
+    monkeypatch.setattr(router_module, "MAX_CLOCK_SKEW", timedelta(0))
+    response = batch_ingest(client, auth, [
+        {"activity_level": 101},
+        {"activity_level": 50, "resident_id": "resident_002"},
+        {"activity_level": 50, "timestamp": "2099-01-01T00:00:00Z"},
+        None,
+    ])
+    assert response.status_code == 200
+    result = response.json()
+    assert result["accepted"] == 1
+    assert [entry["index"] for entry in result["rejected"]] == [0, 2, 3]
+    assert "activity_level" in result["rejected"][0]["reason"]
+    assert result["rejected"][1]["reason"] == "timestamp is in the future"
+    assert len(recorded) == 1
+    assert recorded[0]["resident_id"] == "resident_001"
+
+
 def test_health_is_public(client):
     assert client.get("/health").json()["status"] == "healthy"
 

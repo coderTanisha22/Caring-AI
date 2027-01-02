@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from typing import Optional
 from datetime import datetime, timedelta, timezone
 
@@ -25,6 +25,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 # How far ahead of our clock a sensor timestamp may be. Detection treats the
 # newest event as "now", so a far-future event would hide all the real ones.
 MAX_CLOCK_SKEW = timedelta(minutes=5)
+MAX_BATCH_ACTIVITIES = 100
 
 # ============ VALIDATION MODELS ============
 
@@ -39,6 +40,11 @@ class ActivityIngestionRequest(BaseModel):
     location: Optional[str] = Field(None, description="Location of activity")
     activity_type: Optional[str] = Field(None, description="Type of activity")
     timestamp: Optional[datetime] = None
+
+
+class BatchIngestionRequest(BaseModel):
+    resident_id: str = Field(..., min_length=1)
+    activities: list[object] = Field(..., min_length=1, max_length=MAX_BATCH_ACTIVITIES)
 
 
 class InsightRequest(BaseModel):
@@ -207,6 +213,16 @@ def create_demo_alert(role: str = Depends(current_role)):
 @router.post("/ingest/activity", dependencies=[Depends(require_user)])
 def ingest_activity(data: ActivityIngestionRequest):
     """Ingest real activity data from IoT sensors or external sources"""
+    timestamp = record_activity(data)
+    return {
+        "success": True,
+        "message": "Activity data ingested successfully",
+        "resident_id": data.resident_id,
+        "timestamp": timestamp,
+    }
+
+
+def record_activity(data: ActivityIngestionRequest) -> datetime:
     if not data.resident_id:
         raise HTTPException(status_code=400, detail="resident_id is required")
 
@@ -226,12 +242,29 @@ def ingest_activity(data: ActivityIngestionRequest):
         "timestamp": timestamp,
     })
 
-    return {
-        "success": True,
-        "message": "Activity data ingested successfully",
-        "resident_id": data.resident_id,
-        "timestamp": timestamp,
-    }
+    return timestamp
+
+
+@router.post("/ingest/batch", dependencies=[Depends(require_user)])
+def ingest_batch(data: BatchIngestionRequest):
+    """Record valid events and report the zero-based indexes of rejected entries."""
+    rejected = []
+    for index, item in enumerate(data.activities):
+        if not isinstance(item, dict):
+            rejected.append({"index": index, "reason": "activity must be an object"})
+            continue
+
+        try:
+            activity = ActivityIngestionRequest.model_validate({**item, "resident_id": data.resident_id})
+            record_activity(activity)
+        except ValidationError as exc:
+            errors = exc.errors(include_input=False, include_url=False, include_context=False)
+            reason = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in errors)
+            rejected.append({"index": index, "reason": reason})
+        except HTTPException as exc:
+            rejected.append({"index": index, "reason": exc.detail})
+
+    return {"accepted": len(data.activities) - len(rejected), "rejected": rejected}
 
 
 @router.get("/ingest/batch", dependencies=[Depends(require_user)])
@@ -239,6 +272,7 @@ def get_ingest_batch_template():
     """Get template for batch ingestion"""
     return {
         "description": "Template for batch activity ingestion",
+        "max_activities": MAX_BATCH_ACTIVITIES,
         "template": {
             "resident_id": "resident_123",
             "activities": [
@@ -246,7 +280,7 @@ def get_ingest_batch_template():
                     "activity_level": 45.5,
                     "location": "bedroom",
                     "activity_type": "sleep",
-                    "timestamp": datetime.utcnow().isoformat()
+                    "timestamp": datetime.now(timezone.utc).isoformat()
                 }
             ]
         },
